@@ -1,13 +1,48 @@
 [
   {
-    "name": "revisions",
-    "version": "0.1.1",
-    "description": "Typed field-level comparison of JSON revisions and status changes"
+    "name": "access",
+    "version": "0.1.2",
+    "description": "Tenant-bound API key authentication, scoped permissions and role checks. Host supplies trusted key lookups. No anonymous or cross-domain administrator bypass."
+  },
+  {
+    "name": "audit",
+    "version": "0.1.2",
+    "description": "Typed audit records, actor and request context, ordered persistence and event dispatch. Retention and deletion remain host responsibilities."
+  },
+  {
+    "name": "brand-context",
+    "version": "0.1.2",
+    "description": "Validated brand profiles, templates, presets and language checks"
+  },
+  {
+    "name": "content",
+    "version": "0.1.2",
+    "description": "Immutable revision plans, published views, rollback, scoped batch export and import validation. Host owns transactions, authorization and storage."
   },
   {
     "name": "content-schema",
     "version": "0.1.2",
     "description": "Schema manifests, localization, lifecycle, field validation and relationship checks. Host adapters supply tenant-specific asset, item and type lookups."
+  },
+  {
+    "name": "database",
+    "version": "0.1.1",
+    "description": "Connection pool lifetime and single-connection SQL transactions."
+  },
+  {
+    "name": "evaluation",
+    "version": "0.1.2",
+    "description": "Validation runs, regression comparison and versioned results. Regression comparison is a new library addition. Host supplies checks and stores results."
+  },
+  {
+    "name": "integrations",
+    "version": "0.1.2",
+    "description": "Asset storage adapters and integrity checks, event filtering and signed webhook delivery through an injected transport. Hosts own endpoint approval, storage drivers and delivery tracking."
+  },
+  {
+    "name": "migrations",
+    "version": "0.1.1",
+    "description": "Ordered migration plans, history verification and baseline checks."
   },
   {
     "name": "operations",
@@ -20,34 +55,14 @@
     "description": "Stable date and identifier cursors for Node services"
   },
   {
-    "name": "workflow",
-    "version": "0.1.2",
-    "description": "Run transitions, checkpoint settlement, tenant-bound decisions and retries. Rejection returns the item to its prior state. The host stores claims, reviews and checkpoints atomically."
-  },
-  {
-    "name": "content",
-    "version": "0.1.2",
-    "description": "Immutable revision plans, published views, rollback, scoped batch export and import validation. Host owns transactions, authorization and storage."
-  },
-  {
-    "name": "access",
-    "version": "0.1.2",
-    "description": "Tenant-bound API key authentication, scoped permissions and role checks. Host supplies trusted key lookups. No anonymous or cross-domain administrator bypass."
-  },
-  {
-    "name": "audit",
-    "version": "0.1.2",
-    "description": "Typed audit records, actor and request context, ordered persistence and event dispatch. Retention and deletion remain host responsibilities."
-  },
-  {
     "name": "retrieval",
     "version": "0.1.2",
     "description": "Chunking, embedding adapter, in-memory tenant-scoped cosine search, source context and provider routing. Host supplies models, authorized data and durable indexing."
   },
   {
-    "name": "evaluation",
-    "version": "0.1.2",
-    "description": "Validation runs, regression comparison and versioned results. Regression comparison is a new library addition. Host supplies checks and stores results."
+    "name": "revisions",
+    "version": "0.1.1",
+    "description": "Typed field-level comparison of JSON revisions and status changes"
   },
   {
     "name": "schema-forms",
@@ -55,28 +70,13 @@
     "description": "Derive and validate typed form controls against content properties"
   },
   {
-    "name": "brand-context",
-    "version": "0.1.2",
-    "description": "Validated brand profiles, templates, presets and language checks"
-  },
-  {
-    "name": "migrations",
-    "version": "0.1.1",
-    "description": "Ordered migration plans, history verification and baseline checks."
-  },
-  {
-    "name": "database",
-    "version": "0.1.1",
-    "description": "Connection pool lifetime and single-connection SQL transactions."
-  },
-  {
-    "name": "integrations",
-    "version": "0.1.2",
-    "description": "Asset storage adapters and integrity checks, event filtering and signed webhook delivery through an injected transport. Hosts own endpoint approval, storage drivers and delivery tracking."
-  },
-  {
     "name": "ui",
     "version": "0.1.1",
-    "description": "Fourteen typed building blocks for React and Svelte projects using Tailwind CSS 4."
+    "description": "UI components for Svelte and React with shared Tailwind CSS styles and framework-independent helpers"
+  },
+  {
+    "name": "workflow",
+    "version": "0.1.2",
+    "description": "Run transitions, checkpoint settlement, tenant-bound decisions and retries. Rejection returns the item to its prior state. The host stores claims, reviews and checkpoints atomically."
   }
 ]
