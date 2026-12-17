@@ -22,8 +22,41 @@ npm test
 npm run preview
 ```
 
-Tests exercise the production build at a nested Pages URL. The workflow verifies pull requests and publishes only successful main builds to the GitHub Pages environment. Configure Pages to use GitHub Actions. Only `dist/` is deployed. Revert a change on main to rebuild a previous version.
+Tests exercise the production build at a nested Pages URL. Only `dist/` is deployed.
+The build generates licence notices in `dist/notices.txt`. Run `npm run offline` to
+create a self-contained gallery at `offline/Lightheart.html`.
 
-For a new public version, check the npm release, update the exact dependencies and lockfile, align the versions in `src/main.jsx` and `src/packages.json`, then verify the examples against the published API. Keep the catalogue limited to public packages. The build generates third-party licence notices in `dist/notices.txt`.
+## Automatic releases
 
-Run `npm run offline` to generate a self-contained gallery at `offline/Lightheart.html` for local review.
+[Component library workflow](https://github.com/Lightheart-Technology/components-docs/actions/workflows/pages.yml)
+checks public npm at minutes 07, 22, 37 and 52 of each hour (UTC). After a stable
+release appears under `latest`, the next successful check refreshes the gallery.
+Registry propagation and runner queues can delay it. For an immediate check, run
+the workflow on main. Select **force** to rebuild an unchanged gallery.
+Pushes to main always rebuild. Pull requests test the committed snapshot only.
+
+1. The anonymous public organisation index supplies candidates. Known package names
+   are checked directly even if indexing lags. A new entry must be an MIT
+   `@lightheart/*` package with a matching public release repository, package directory
+   and npm tarball. The directory uses only the released name, version and description.
+   Preview builds, unpublished workspaces and unrelated packages stay out.
+2. Only `ui` and `revisions` are installed for demos. The sync pins exact versions,
+   refreshes the lockfile with scripts disabled and checks npm SHA-512 integrity.
+   React and Svelte entry points supply the gallery inventory. New named components
+   get import examples in **More**. Add a safe example to `src/Preview.jsx` and
+   `src/catalog.js` for a tailored interactive demo.
+3. An unchanged scheduled check stops before browser setup. Changes must build and
+   pass registry, export and browser tests before deployment. An isolated job then
+   reproduces the tested digest and commits only `src/packages.json`, `package.json`
+   and `package-lock.json` with the repository token. A concurrent change can
+   abort that commit. The next sync compares again. No cross-repository token is used.
+
+For local reproduction, run `npm run sync` before the clean install, build and test
+commands above. Review changes with `git diff`. A registry failure, downgrade,
+incompatible adapter or failed test leaves the previous site in place. Check the
+failed step, fix the release or gallery, then run the workflow again. For an
+intentional rollback, pause the schedule and explicitly review the version guard
+and pins before deploying. Do not copy private builds or credentials into this repo.
+
+GitHub can [disable scheduled workflows after 60 days of public repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+If the schedule is disabled, re-enable the workflow under Actions and run a check.

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { components } from "../src/catalog.js";
 import * as actual from "@lightheart/ui/react";
+import packages from "../src/packages.json" with { type: "json" };
 import fs from "node:fs";
 
 test("component and package links work under a Pages path", async ({
@@ -12,12 +13,24 @@ test("component and package links work under a Pages path", async ({
     if (r.status() >= 400) errors.push(r.url());
   });
   await page.goto("./");
-  expect(components.map((c) => c.name).sort()).toEqual(
+  const version = packages.find((p) => p.name === "ui").version;
+  await expect(page.locator(".kicker")).toContainText("v" + version);
+  await page.goto("./#start");
+  await expect(page.locator("main pre").first()).toContainText(
+    "@lightheart/ui@" + version,
+  );
+  await page.goto("./#components");
+  expect(
+    components
+      .filter((c) => c.frameworks.includes("React"))
+      .map((c) => c.name)
+      .sort(),
+  ).toEqual(
     Object.keys(actual)
-      .filter((n) => n !== "default")
+      .filter((n) => /^[A-Z]\w*$/.test(n))
       .sort(),
   );
-  await expect(page.locator("article")).toHaveCount(14);
+  await expect(page.locator("article")).toHaveCount(components.length);
   expect(await page.locator("article a").allTextContents()).toEqual(
     components.map((c) => c.name + c.group),
   );
@@ -26,21 +39,23 @@ test("component and package links work under a Pages path", async ({
   await page.evaluate(() => document.fonts.ready);
   if (process.env.PREVIEW)
     await page.screenshot({ path: "test-results/desktop.png" });
-  for (const { name } of components) {
+  for (const { name, frameworks } of components) {
     await page.locator('a[href="#component/' + name + '"]').click();
     await expect(page.locator("main>div>h1")).toHaveText(name);
     await expect(page.locator(".demo .sample>*").first()).toBeVisible();
-    await expect(page.locator(".snippet")).toContainText(
-      "@lightheart/ui/react",
-    );
-    await page.getByText("Svelte", { exact: true }).click();
-    await expect(page.locator(".snippet")).toContainText(
-      "@lightheart/ui/svelte",
-    );
+    for (const framework of frameworks) {
+      await page.getByRole("button", { name: framework, exact: true }).click();
+      await expect(page.locator(".snippet")).toContainText(
+        "@lightheart/ui/" + framework.toLowerCase(),
+      );
+      await expect(page.locator(".snippet")).toContainText(
+        "import { " + name + " }",
+      );
+    }
     await page.locator(".back").click();
   }
   await page.getByText("Packages", { exact: true }).click();
-  await expect(page.locator("a.package")).toHaveCount(16);
+  await expect(page.locator("a.package")).toHaveCount(packages.length);
   for (const link of await page
     .locator("a.package")
     .evaluateAll((all) => all.map((a) => a.href))) {
@@ -48,7 +63,17 @@ test("component and package links work under a Pages path", async ({
     await expect(page.locator("main h1")).toHaveText(
       "@lightheart/" + link.split("/").pop(),
     );
-    await expect(page.locator('main a[href*="npmjs.com"]')).toHaveCount(1);
+    const pkg = packages.find((p) => p.name === link.split("/").pop());
+    await expect(page.locator('main a[href*="npmjs.com"]')).toHaveAttribute(
+      "href",
+      "https://www.npmjs.com/package/@lightheart/" +
+        pkg.name +
+        "/v/" +
+        pkg.version,
+    );
+    await expect(page.locator("main pre")).toContainText(
+      "@lightheart/" + pkg.name + "@" + pkg.version,
+    );
   }
   expect(errors).toEqual([]);
 });
@@ -59,7 +84,9 @@ test("filter, change view, search, preview, switch framework and copy", async ({
   await context.grantPermissions(["clipboard-write", "clipboard-read"]);
   await page.goto("./");
   await page.getByRole("button", { name: "Forms" }).click();
-  await expect(page.locator("article")).toHaveCount(4);
+  await expect(page.locator("article")).toHaveCount(
+    components.filter((c) => c.group === "Forms").length,
+  );
   await page.getByLabel("List view").click();
   await expect(page.locator(".rows")).toBeVisible();
   await page.keyboard.press("Control+k");

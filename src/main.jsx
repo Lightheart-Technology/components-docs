@@ -22,13 +22,13 @@ import modules from "./packages.json";
 import { Preview, Diff } from "./Preview";
 import "./style.css";
 
-const ui = {
-  name: "ui",
-  version: "0.1.1",
-  description:
-    "Fourteen typed building blocks for React and Svelte projects using Tailwind CSS 4.",
-};
-const packages = [ui, ...modules].sort((a, b) => a.name.localeCompare(b.name));
+const packages = [...modules].sort((a, b) => a.name.localeCompare(b.name));
+const ui = packages.find((p) => p.name === "ui");
+const groups = ["All", ...new Set(components.map((c) => c.group))];
+function Sample({ item, choice, mini = false }) {
+  if (item.reference) return <code className="export-name">{item.name}</code>;
+  return <Preview key={choice} name={item.name} choice={choice} mini={mini} />;
+}
 const npmUrl = (p) =>
   "https://www.npmjs.com/package/@lightheart/" + p.name + "/v/" + p.version;
 const href = (c) => (c.group ? "#component/" + c.name : "#package/" + c.name);
@@ -283,14 +283,14 @@ function Catalog({ group, setGroup, view, setView }) {
       <div className="wrap">
         <div className="filters">
           <div className="choices" aria-label="Filter components">
-            {["All", "Forms", "Feedback", "Data", "Layout"].map((g) => (
+            {groups.map((g) => (
               <button
                 key={g}
                 aria-pressed={group === g}
                 onClick={() => setGroup(g)}
               >
                 {g}
-                {g === "All" && <small>14</small>}
+                {g === "All" && <small>{components.length}</small>}
               </button>
             ))}
           </div>
@@ -316,7 +316,7 @@ function Catalog({ group, setGroup, view, setView }) {
                   inert
                   aria-hidden="true"
                 >
-                  <Preview name={c.name} mini />
+                  <Sample item={c} mini />
                 </div>
               )}
               <a href={href(c)}>
@@ -336,7 +336,7 @@ function Catalog({ group, setGroup, view, setView }) {
 }
 function Detail({ item }) {
   const [choice, select] = useState(item.options?.[0]),
-    [framework, change] = useState("React");
+    [framework, change] = useState(item.frameworks[0]);
   const prop = {
     Button: "Variant",
     Badge: "Variant",
@@ -353,7 +353,7 @@ function Detail({ item }) {
       <p>{item.description}</p>
       <section className="demo">
         <div className="sample">
-          <Preview key={choice} name={item.name} choice={choice} />
+          <Sample item={item} choice={choice} />
         </div>
         {item.options && (
           <label>
@@ -367,9 +367,9 @@ function Detail({ item }) {
         )}
       </section>
       <div className="code-heading">
-        <h2>Usage</h2>
+        <h2>{item.reference ? "Import" : "Usage"}</h2>
         <div className="switch">
-          {["React", "Svelte"].map((f) => (
+          {item.frameworks.map((f) => (
             <button
               key={f}
               aria-pressed={framework === f}
@@ -382,6 +382,11 @@ function Detail({ item }) {
       </div>
       <Code text={snippet(item.name, framework, choice)} />
       <p className="tip">{item.tip}</p>
+      {item.reference && (
+        <a className="link" href={npmUrl(ui)}>
+          Read the package documentation <ArrowUpRight size={16} />
+        </a>
+      )}
       <a href="#start" className="link">
         Installation and setup <ArrowRight size={16} />
       </a>
@@ -422,7 +427,7 @@ function Library({ pkg }) {
       {pkg.name === "ui" && (
         <p>
           <a className="link" href="#components">
-            Browse all 14 components →
+            Browse all {components.length} components →
           </a>
         </p>
       )}
@@ -439,7 +444,7 @@ function Start() {
         CSS 4.
       </p>
       <h2>1. Install the UI package</h2>
-      <Code text="npm install @lightheart/ui@0.1.1" />
+      <Code text={"npm install @lightheart/ui@" + ui.version} />
       <h2>2. Register the styles</h2>
       <p>
         Add these imports to your main stylesheet. Include Tailwind only once.

@@ -1,4 +1,6 @@
-export const components = [
+import adapters from "./adapters.json" with { type: "json" };
+
+const curated = [
   [
     "Button",
     "Forms",
@@ -114,6 +116,35 @@ export const components = [
   tip,
 }));
 
+// New exports get a searchable import reference until a tailored example is added.
+export function catalogFor(exports) {
+  const known = new Map(curated.map((c) => [c.name, c]));
+  const names = new Set(Object.values(exports).flat());
+  for (const item of curated) {
+    if (!exports.React.includes(item.name))
+      throw Error("Interactive preview needs a React export for " + item.name);
+  }
+  return [
+    ...curated.map((c) => c.name),
+    ...Array.from(names)
+      .filter((n) => !known.has(n))
+      .sort(),
+  ].map((name) => {
+    const frameworks = Object.keys(exports).filter((f) =>
+      exports[f].includes(name),
+    );
+    const item = known.get(name) ?? {
+      name,
+      group: "More",
+      reference: true,
+      description: "Available in " + frameworks.join(" and ") + ".",
+      tip: "Check the published package for required props and usage.",
+    };
+    return { ...item, frameworks };
+  });
+}
+export const components = catalogFor(adapters);
+
 export function snippet(name, framework, choice) {
   const react = framework === "React";
   const sample = {
@@ -151,6 +182,7 @@ export function snippet(name, framework, choice) {
     " } from '@lightheart/ui/" +
     framework.toLowerCase() +
     "';";
+  if (!sample) return react ? imp : "<script>\n  " + imp + "\n</script>";
   if (react)
     return (
       (paging ? "import { useState } from 'react';\n" : "") +

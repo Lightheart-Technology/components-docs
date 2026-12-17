@@ -6,3 +6,4 @@ playwright-report/
 .env*
 public/notices.txt
 offline/
+src/adapters.json

@@ -774,3 +774,15 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+.export-name {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.choices {
+  flex-wrap: wrap;
+}
+article a strong {
+  overflow-wrap: anywhere;
+}

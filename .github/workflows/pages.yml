@@ -3,13 +3,30 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if npm releases are unchanged
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      digest: ${{ steps.sync.outputs.digest }}
+      build: ${{ steps.sync.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -17,24 +34,43 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm test
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+          package-manager-cache: false
+      - name: Check public npm releases
+        id: sync
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          node scripts/sync.mjs
+          files=(src/packages.json package.json package-lock.json)
+          if ! git diff --quiet -- "${files[@]}"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "digest=$(sha256sum "${files[@]}" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- "${files[@]}"
+          elif [[ "$GITHUB_EVENT_NAME" == push || "$FORCE" == true ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Catalogue matches npm. No deployment needed." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Build and verify gallery
+        if: github.event_name == 'pull_request' || steps.sync.outputs.build == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npx playwright install --with-deps chromium --only-shell
+          npm test
+      - if: steps.sync.outputs.build == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
+
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.verify.outputs.build == 'true'
     needs: verify
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
@@ -43,3 +79,34 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  record:
+    needs: [verify, publish]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.verify.outputs.changed == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Reproduce the deployed snapshot without running package scripts
+        env:
+          EXPECTED: ${{ needs.verify.outputs.digest }}
+        run: |
+          node scripts/sync.mjs
+          files=(src/packages.json package.json package-lock.json)
+          test "$(sha256sum "${files[@]}" | sha256sum | cut -d' ' -f1)" = "$EXPECTED"
+          git add -- "${files[@]}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(docs): sync published Lightheart releases' -- "${files[@]}"
+      - name: Record versions on main without a force push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
