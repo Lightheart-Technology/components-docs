@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { components, snippet } from "./catalog";
 import modules from "./packages.json";
-import { Preview, Diff } from "./Preview";
+import { icons, Diff } from "./Preview";
 import "./style.css";
 
 const packages = [...modules].sort((a, b) => a.name.localeCompare(b.name));
@@ -27,7 +27,8 @@ const ui = packages.find((p) => p.name === "ui");
 const groups = ["All", ...new Set(components.map((c) => c.group))];
 function Sample({ item, choice, mini = false }) {
   if (item.reference) return <code className="export-name">{item.name}</code>;
-  return <Preview key={choice} name={item.name} choice={choice} mini={mini} />;
+  const { Preview } = item;
+  return <Preview key={choice} icons={icons} choice={choice} mini={mini} />;
 }
 const npmUrl = (p) =>
   "https://www.npmjs.com/package/@lightheart/" + p.name + "/v/" + p.version;
@@ -335,14 +336,8 @@ function Catalog({ group, setGroup, view, setView }) {
   );
 }
 function Detail({ item }) {
-  const [choice, select] = useState(item.options?.[0]),
+  const [choice, select] = useState(item.control?.options[0]),
     [framework, change] = useState(item.frameworks[0]);
-  const prop = {
-    Button: "Variant",
-    Badge: "Variant",
-    LoadingSpinner: "Size",
-    Surface: "Tone",
-  }[item.name];
   return (
     <div className="wrap narrow">
       <a className="back" href="#components">
@@ -355,11 +350,11 @@ function Detail({ item }) {
         <div className="sample">
           <Sample item={item} choice={choice} />
         </div>
-        {item.options && (
+        {item.control && (
           <label>
-            {prop}
+            {item.control.label}
             <select value={choice} onChange={(e) => select(e.target.value)}>
-              {item.options.map((o) => (
+              {item.control.options.map((o) => (
                 <option key={o}>{o}</option>
               ))}
             </select>

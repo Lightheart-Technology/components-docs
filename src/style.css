@@ -1,6 +1,6 @@
 @import "tailwindcss" source(none);
 @import "@lightheart/ui/tailwind.css";
-@source "./Preview.jsx";
+@source "./examples-0.1.1.js";
 @source "../node_modules/@lightheart/ui/dist";
 @custom-variant dark (&:where(.dark,.dark *));
 @font-face {

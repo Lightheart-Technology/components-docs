@@ -148,3 +148,34 @@ test("distribution contains only the static gallery and notices", () => {
     "@lightheart/ui",
   );
 });
+
+test("published controls update the real preview and both usage snippets", async ({
+  page,
+}) => {
+  for (const item of components.filter((c) => c.control)) {
+    await page.goto("./#component/" + item.name);
+    await expect(page.locator("main h1").first()).toHaveText(item.name);
+    const select = page.getByRole("combobox", {
+      name: item.control.label,
+      exact: true,
+    });
+    for (const option of item.control.options) {
+      await select.selectOption(option);
+      for (const framework of item.frameworks) {
+        await page
+          .getByRole("button", { name: framework, exact: true })
+          .click();
+        await expect(page.locator(".snippet")).toContainText(option);
+      }
+    }
+  }
+  await page.goto("./#component/Textarea");
+  await page.getByLabel("Rows").selectOption("8");
+  await expect(page.locator(".demo textarea")).toHaveAttribute("rows", "8");
+  await page.goto("./#component/DataTable");
+  await page.getByRole("button", { name: /Project/ }).click();
+  await expect(page.getByRole("cell").first()).toHaveText("Orbit");
+  await page.goto("./#component/PaginationFooter");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Showing 11–20 of 30")).toBeVisible();
+});

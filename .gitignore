@@ -7,3 +7,4 @@ playwright-report/
 public/notices.txt
 offline/
 src/adapters.json
+src/examples.js

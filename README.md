@@ -26,6 +26,14 @@ Tests exercise the production build at a nested Pages URL. Only `dist/` is deplo
 The build generates licence notices in `dist/notices.txt`. Run `npm run offline` to
 create a self-contained gallery at `offline/Lightheart.html`.
 
+## Example compatibility
+
+UI 0.1.1 predates the examples export. For that version only, the build uses a
+frozen copy of the compiled public examples with the adapter import pointed at
+the installed package. Keep this snapshot unchanged. Every later version must
+provide its own examples. The build selects exactly one source and fails if
+the release entry is missing. Remove the snapshot once 0.1.1 support ends.
+
 ## Automatic releases
 
 [Component library workflow](https://github.com/Lightheart-Technology/components-docs/actions/workflows/pages.yml)
@@ -42,9 +50,13 @@ Pushes to main always rebuild. Pull requests test the committed snapshot only.
    Preview builds, unpublished workspaces and unrelated packages stay out.
 2. Only `ui` and `revisions` are installed for demos. The sync pins exact versions,
    refreshes the lockfile with scripts disabled and checks npm SHA-512 integrity.
-   React and Svelte entry points supply the gallery inventory. New named components
-   get import examples in **More**. Add a safe example to `src/Preview.jsx` and
-   `src/catalog.js` for a tailored interactive demo.
+   React and Svelte entry points supply the gallery inventory. The optional
+   `@lightheart/ui/examples` entry supplies the previews, controls, descriptions,
+   tips and both frameworks' usage snippets. Author each example with its component
+   in the UI workspace and publish a stable release. The site needs no per-component
+   mapping. React runs the interactive demo. Svelte gets copyable snippets.
+   Exports without an example appear as import references in **More**.
+   Unknown targets, duplicate names or malformed controls fail verification.
 3. An unchanged scheduled check stops before browser setup. Changes must build and
    pass registry, export and browser tests before deployment. An isolated job then
    reproduces the tested digest and commits only `src/packages.json`, `package.json`

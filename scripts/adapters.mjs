@@ -21,3 +21,16 @@ const manifest = {
 for (const names of Object.values(manifest))
   assert(names.length, "Unrecognized adapter exports");
 fs.writeFileSync("src/adapters.json", JSON.stringify(manifest, null, 2) + "\n");
+
+// Only the pre-registry release needs the frozen public example set.
+const { version, exports: paths } = JSON.parse(
+  fs.readFileSync("node_modules/@lightheart/ui/package.json", "utf8"),
+);
+const legacy = version === "0.1.1";
+if (!legacy) assert(paths["./examples"], "Missing released UI examples");
+const entry = legacy ? "./examples-0.1.1.js" : "@lightheart/ui/examples";
+fs.writeFileSync(
+  "src/examples.js",
+  'export { examples } from "' + entry + '";\n',
+);
+console.log("Gallery examples", version, entry);

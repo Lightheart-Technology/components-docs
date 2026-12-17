@@ -167,3 +167,32 @@ test("installed gallery packages match the catalogue versions", () => {
     assert.equal(packages.find((p) => p.name === name).version, pkg.version);
   }
 });
+
+test("a package example upgrades a new export without gallery edits", () => {
+  const target = { React: ["Calendar"], Svelte: [] };
+  const entry = {
+    name: "Calendar",
+    group: "Dates",
+    description: "Choose a date.",
+    tip: "Use a label.",
+    control: { label: "Mode", options: ["month", "year"] },
+    Preview: () => "Date",
+    markup: () => "<Calendar />",
+  };
+  const [item] = catalogFor(target, [entry]);
+  assert.equal(item.Preview, entry.Preview);
+  assert.deepEqual(item.frameworks, ["React"]);
+  assert.equal(item.control.label, "Mode");
+  assert.throws(() => catalogFor(target, [entry, entry]), /Duplicate/);
+  assert.throws(
+    () => catalogFor(target, [{ ...entry, Preview: null }]),
+    /Incomplete/,
+  );
+  assert.throws(
+    () =>
+      catalogFor(target, [
+        { ...entry, control: { label: "Mode", options: ["x", "x"] } },
+      ]),
+    /control/,
+  );
+});
